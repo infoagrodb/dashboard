@@ -86,7 +86,7 @@ td.act .btn{padding:4px 8px;margin-left:3px}
 <script>
 'use strict';
 /* ====== Configuración ====== */
-const APP_VERSION = '2026.11.24-3';
+const APP_VERSION = '2026.12.01-1';
 const WORKER = 'https://weathered-recipe-d18c.ignagher.workers.dev';
 const SYNC_KEY = 'infaogro-recuentosagricolas-10021705020946';
 const LS = { rep: 'rac_reportes_v1', cat: 'rac_catalogos_v2', cfg: 'rac_cfg_v1' };
@@ -591,7 +591,9 @@ function fotosHTML(r) {
   return `<div class="card"><h3>Fotos y compartir</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${fs.map((s, i) => `<div style="position:relative"><img src="${s.d}" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid ${s.sub ? 'var(--verde2)' : 'var(--borde)'}">${s.sub ? '<span style="position:absolute;left:4px;bottom:4px;background:#1f6f43;color:#fff;border-radius:8px;font-size:11px;padding:0 6px">✓ adjunta</span>' : ''}<button data-fdel="${i}" class="btn rojo sm" style="position:absolute;top:2px;right:2px;padding:0 7px">✕</button></div>`).join('')}</div>
     <input type="file" id="fFile" accept="image/*" capture="environment" style="display:none">
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="fFoto" style="flex:1" ${fs.length >= MAX_FOTOS ? 'disabled' : ''}>📷 Agregar foto (${fs.length}/${MAX_FOTOS})</button></div>
+    <input type="file" id="fGal" accept="image/*" multiple style="display:none">
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="fFoto" style="flex:1" ${fs.length >= MAX_FOTOS ? 'disabled' : ''}>📷 Tomar foto</button><button class="btn sec" id="fGaleria" style="flex:1" ${fs.length >= MAX_FOTOS ? 'disabled' : ''}>🖼️ Desde galería</button></div>
+    <div style="font-size:12px;color:var(--gris);margin-top:4px">${fs.length}/${MAX_FOTOS} fotos</div>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" id="fPdf" style="flex:1">📄 Ver PDF</button>${r.estado === 'enviado' ? '<button class="btn" id="fShare" style="flex:1">Compartir PDF</button>' : ''}</div>
     ${r.estado === 'enviado' ? '' : '<div style="font-size:12px;color:var(--gris);margin-top:6px">Orden: 1) Enviar a INFOAGRO · 2) Compartir PDF (se habilita al enviar).</div>'}
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="fNota" ${r.notaCalc === false ? '' : 'checked'} style="width:auto"> Incluir en el PDF la nota «Cómo se calcula» (QQ sin arrancar y QQ x Mzn)</label>
@@ -772,9 +774,12 @@ async function compartirPdf(r) {
 }
 function bindFotos(r, guardar, repinta) {
   const inp = $('#fFile'); if (!inp) return;
+  const gal = $('#fGal');
   $('#fFoto').onclick = () => inp.click();
-  inp.onchange = async () => {
-    const fl = [...inp.files]; inp.value = ''; if (!fl.length) return;
+  $('#fGaleria').onclick = () => gal.click();
+  gal.onchange = inp.onchange = async function () {
+    const fl = [...this.files]; this.value = ''; if (!fl.length) return;
+    if (r.fotos && r.fotos.length + fl.length > MAX_FOTOS) toast('Máximo ' + MAX_FOTOS + ' fotos: se agregan solo las primeras que caben', 3500);
     fotosDe(r);
     for (const fi of fl) { if (r.fotos.length >= MAX_FOTOS) break; try { r.fotos.push({ id: uid(), d: await comprimeFoto(fi), sub: false }); } catch (e) { toast('No se pudo leer la foto'); } }
     try { guardar(); } catch (e) { r.fotos.pop(); toast('Almacenamiento lleno: no se guardó la foto'); }
